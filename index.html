@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Password Strength Checker & Generator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --weak: #ef4444;
+      --fair: #f59e0b;
+      --good: #3b82f6;
+      --strong: #10b981;
+      --accent: #6366f1;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .container {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+    h1 { margin: 0 0 6px; font-size: 1.45rem; }
+    p.subtitle { margin: 0 0 22px; color: var(--muted); font-size: 0.9rem; }
+    .input-group { position: relative; display: flex; gap: 8px; margin-bottom: 14px; }
+    input[type="password"], input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    button.icon-btn {
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+    button.icon-btn:hover { background: #273549; }
+    .meter-bar {
+      height: 8px;
+      background: #0f172a;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.3s ease, background 0.3s ease;
+    }
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      margin-bottom: 18px;
+    }
+    .checklist {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 22px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .checklist li.pass { color: var(--strong); }
+    .divider { border: 0; border-top: 1px solid var(--border); margin: 20px 0; }
+    .gen-controls { display: flex; flex-direction: column; gap: 12px; }
+    .slider-row { display: flex; justify-content: space-between; font-size: 0.9rem; }
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+    .primary-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: white;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .primary-btn:hover { opacity: 0.92; }
+    .privacy {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Password Strength Checker</h1>
+    <p class="subtitle">Test your password security or generate a strong one instantly.</p>
+
+    <div class="input-group">
+      <input type="password" id="pwdInput" placeholder="Enter a password to test..." />
+      <button class="icon-btn" id="toggleBtn" type="button">Show</button>
+      <button class="icon-btn" id="copyBtn" type="button">Copy</button>
+    </div>
+
+    <div class="meter-bar"><div class="meter-fill" id="meterFill"></div></div>
+    <div class="status-row">
+      <span id="strengthLabel">Strength: <strong>Empty</strong></span>
+      <span id="crackTime" style="color: var(--muted);">Crack time: —</span>
+    </div>
+
+    <ul class="checklist">
+      <li id="ruleLength8">○ 8+ characters</li>
+      <li id="ruleLength12">○ 12+ characters</li>
+      <li id="ruleUpper">○ Uppercase (A-Z)</li>
+      <li id="ruleLower">○ Lowercase (a-z)</li>
+      <li id="ruleNumber">○ Number (0-9)</li>
+      <li id="ruleSymbol">○ Symbol (!@#$%)</li>
+    </ul>
+
+    <hr class="divider" />
+
+    <div class="gen-controls">
+      <div class="slider-row">
+        <label for="lengthSlider">Password Length</label>
+        <strong id="lengthVal">16</strong>
+      </div>
+      <input type="range" id="lengthSlider" min="8" max="64" value="16" />
+
+      <div class="checkbox-grid">
+        <label><input type="checkbox" id="incUpper" checked /> Uppercase</label>
+        <label><input type="checkbox" id="incLower" checked /> Lowercase</label>
+        <label><input type="checkbox" id="incNum" checked /> Numbers</label>
+        <label><input type="checkbox" id="incSym" checked /> Symbols</label>
+      </div>
+
+      <button class="primary-btn" id="generateBtn" type="button">Generate Strong Password</button>
+    </div>
+
+    <div class="privacy">100% private — runs offline in your browser. Nothing is sent online.</div>
+  </div>
+
+  <script>
+    const pwdInput = document.getElementById("pwdInput");
+    const toggleBtn = document.getElementById("toggleBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const meterFill = document.getElementById("meterFill");
+    const strengthLabel = document.getElementById("strengthLabel");
+    const crackTime = document.getElementById("crackTime");
+    const lengthSlider = document.getElementById("lengthSlider");
+    const lengthVal = document.getElementById("lengthVal");
+    const generateBtn = document.getElementById("generateBtn");
+
+    function updateStrength() {
+      const val = pwdInput.value;
+      const rules = {
+        len8: val.length >= 8,
+        len12: val.length >= 12,
+        upper: /[A-Z]/.test(val),
+        lower: /[a-z]/.test(val),
+        num: /[0-9]/.test(val),
+        sym: /[^A-Za-z0-9]/.test(val)
+      };
+
+      setRule("ruleLength8", rules.len8, "8+ characters");
+      setRule("ruleLength12", rules.len12, "12+ characters");
+      setRule("ruleUpper", rules.upper, "Uppercase (A-Z)");
+      setRule("ruleLower", rules.lower, "Lowercase (a-z)");
+      setRule("ruleNumber", rules.num, "Number (0-9)");
+      setRule("ruleSymbol", rules.sym, "Symbol (!@#$%)");
+
+      if (!val) {
+        meterFill.style.width = "0%";
+        strengthLabel.innerHTML = 'Strength: <strong>Empty</strong>';
+        crackTime.textContent = "Crack time: —";
+        return;
+      }
+
+      let pool = 0;
+      if (rules.lower) pool += 26;
+      if (rules.upper) pool += 26;
+      if (rules.num) pool += 10;
+      if (rules.sym) pool += 32;
+
+      const entropy = val.length * Math.log2(pool || 1);
+      const guessesPerSec = 1e10;
+      const seconds = Math.pow(2, entropy) / guessesPerSec;
+
+      crackTime.textContent = "Crack time: " + formatTime(seconds);
+
+      if (entropy < 40) {
+        meterFill.style.width = "25%";
+        meterFill.style.background = "var(--weak)";
+        strengthLabel.innerHTML = 'Strength: <strong style="color:var(--weak)">Weak</strong>';
+      } else if (entropy < 60) {
+        meterFill.style.width = "50%";
+        meterFill.style.background = "var(--fair)";
+        strengthLabel.innerHTML = 'Strength: <strong style="color:var(--fair)">Fair</strong>';
+      } else if (entropy < 80) {
+        meterFill.style.width = "75%";
+        meterFill.style.background = "var(--good)";
+        strengthLabel.innerHTML = 'Strength: <strong style="color:var(--good)">Good</strong>';
+      } else {
+        meterFill.style.width = "100%";
+        meterFill.style.background = "var(--strong)";
+        strengthLabel.innerHTML = 'Strength: <strong style="color:var(--strong)">Strong</strong>';
+      }
+    }
+
+    function setRule(id, passed, text) {
+      const el = document.getElementById(id);
+      el.className = passed ? "pass" : "";
+      el.textContent = (passed ? "✓ " : "○ ") + text;
+    }
+
+    function formatTime(sec) {
+      if (sec < 1) return "Instant";
+      if (sec < 60) return Math.round(sec) + " seconds";
+      if (sec < 3600) return Math.round(sec / 60) + " minutes";
+      if (sec < 86400) return Math.round(sec / 3600) + " hours";
+      if (sec < 31536000) return Math.round(sec / 86400) + " days";
+      const years = sec / 31536000;
+      if (years < 1e6) return Math.round(years).toLocaleString() + " years";
+      return "Centuries+";
+    }
+
+    function generatePassword() {
+      const len = parseInt(lengthSlider.value, 10);
+      const sets = [];
+      if (document.getElementById("incUpper").checked) sets.push("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+      if (document.getElementById("incLower").checked) sets.push("abcdefghijklmnopqrstuvwxyz");
+      if (document.getElementById("incNum").checked) sets.push("0123456789");
+      if (document.getElementById("incSym").checked) sets.push("!@#$%^&*()_+-=[]{}|;:,.<>?");
+
+      if (sets.length === 0) return;
+
+      const allChars = sets.join("");
+      const array = new Uint32Array(len);
+      window.crypto.getRandomValues(array);
+
+      let result = [];
+      sets.forEach((set, i) => {
+        result.push(set[array[i] % set.length]);
+      });
+
+      for (let i = sets.length; i < len; i++) {
+        result.push(allChars[array[i] % allChars.length]);
+      }
+
+      for (let i = result.length - 1; i > 0; i--) {
+        const j = array[i] % (i + 1);
+        [result[i], result[j]] = [result[j], result[i]];
+      }
+
+      pwdInput.value = result.join("");
+      updateStrength();
+    }
+
+    pwdInput.addEventListener("input", updateStrength);
+
+    toggleBtn.addEventListener("click", () => {
+      const isPwd = pwdInput.type === "password";
+      pwdInput.type = isPwd ? "text" : "password";
+      toggleBtn.textContent = isPwd ? "Hide" : "Show";
+    });
+
+    copyBtn.addEventListener("click", () => {
+      if (!pwdInput.value) return;
+      navigator.clipboard.writeText(pwdInput.value);
+      copyBtn.textContent = "Copied!";
+      setTimeout(() => (copyBtn.textContent = "Copy"), 1500);
+    });
+
+    lengthSlider.addEventListener("input", () => {
+      lengthVal.textContent = lengthSlider.value;
+    });
+
+    generateBtn.addEventListener("click", generatePassword);
+  </script>
+</body>
+</html>
